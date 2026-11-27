@@ -1,0 +1,328 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bubu Underwater Adventure</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(#087eaa, #00334e);
+    color: white;
+    text-align: center;
+}
+
+h1 {
+    margin: 12px 0 5px;
+}
+
+#info {
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+    font-size: 18px;
+    margin: 12px;
+}
+
+#game {
+    position: relative;
+    width: min(95vw, 850px);
+    height: 500px;
+    margin: auto;
+    overflow: hidden;
+    border: 4px solid #7cecff;
+    border-radius: 18px;
+    background:
+      radial-gradient(circle at 20% 20%, #42c9d8 2px, transparent 4px),
+      radial-gradient(circle at 70% 60%, #42c9d8 3px, transparent 5px),
+      linear-gradient(#0099c6, #004568);
+    background-size: 80px 80px, 120px 120px, auto;
+}
+
+#bubu {
+    position: absolute;
+    font-size: 48px;
+    left: 100px;
+    top: 220px;
+    z-index: 5;
+}
+
+.object {
+    position: absolute;
+    font-size: 32px;
+    z-index: 4;
+}
+
+#message {
+    position: absolute;
+    inset: 0;
+    background: #002c45dd;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    padding: 20px;
+}
+
+#message h2 {
+    font-size: 32px;
+}
+
+button {
+    border: none;
+    border-radius: 12px;
+    padding: 12px 24px;
+    background: #ffcf40;
+    color: #173b50;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #ffe27b;
+}
+
+#controls {
+    margin: 15px auto;
+    display: grid;
+    grid-template-columns: repeat(3, 55px);
+    gap: 5px;
+    justify-content: center;
+}
+
+#controls button {
+    padding: 10px;
+    font-size: 20px;
+}
+
+#controls button:nth-child(1) {
+    grid-column: 2;
+}
+
+#controls button:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+#controls button:nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+#controls button:nth-child(4) {
+    grid-column: 3;
+    grid-row: 2;
+}
+
+#controls button:nth-child(5) {
+    grid-column: 2;
+    grid-row: 3;
+}
+
+p {
+    margin: 8px;
+    color: #d8faff;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🐠 Bubu Underwater Adventure 🌊</h1>
+
+<div id="info">
+    <div>⭐ Score: <span id="score">0</span></div>
+    <div>💎 Pearls: <span id="pearls">0</span></div>
+</div>
+
+<div id="game">
+    <div id="bubu">🐠</div>
+
+    <div id="message">
+        <h2>🌊 Underwater Adventure</h2>
+        <p>Bantu Bubu mengumpulkan mutiara dan harta karun!</p>
+        <p>Hindari ikan predator agar tidak kalah.</p>
+        <button onclick="startGame()">START GAME</button>
+    </div>
+</div>
+
+<div id="controls">
+    <button onclick="move(0,-1)">⬆️</button>
+    <button onclick="move(-1,0)">⬅️</button>
+    <button onclick="move(0,0)">•</button>
+    <button onclick="move(1,0)">➡️</button>
+    <button onclick="move(0,1)">⬇️</button>
+</div>
+
+<p>Gunakan tombol panah atau WASD untuk menggerakkan Bubu.</p>
+
+<script>
+const game = document.getElementById("game");
+const bubu = document.getElementById("bubu");
+const scoreText = document.getElementById("score");
+const pearlsText = document.getElementById("pearls");
+const message = document.getElementById("message");
+
+let x = 100;
+let y = 220;
+let score = 0;
+let pearls = 0;
+let objects = [];
+let running = false;
+let timer;
+let spawnTimer;
+
+const symbols = [
+    {emoji: "🦈", type: "enemy"},
+    {emoji: "💎", type: "pearl"},
+    {emoji: "🐚", type: "pearl"},
+    {emoji: "🏆", type: "treasure"}
+];
+
+function startGame() {
+    clearInterval(timer);
+    clearInterval(spawnTimer);
+
+    objects.forEach(o => o.element.remove());
+    objects = [];
+
+    x = 100;
+    y = 220;
+    score = 0;
+    pearls = 0;
+
+    scoreText.textContent = score;
+    pearlsText.textContent = pearls;
+
+    bubu.style.left = x + "px";
+    bubu.style.top = y + "px";
+
+    message.style.display = "none";
+    running = true;
+
+    spawnTimer = setInterval(createObject, 1100);
+    timer = setInterval(updateGame, 30);
+}
+
+function move(dx, dy) {
+    if (!running) return;
+
+    x += dx * 22;
+    y += dy * 22;
+
+    x = Math.max(0, Math.min(game.clientWidth - 50, x));
+    y = Math.max(0, Math.min(game.clientHeight - 50, y));
+
+    bubu.style.left = x + "px";
+    bubu.style.top = y + "px";
+}
+
+document.addEventListener("keydown", function(e) {
+    const key = e.key.toLowerCase();
+
+    if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key)) {
+        e.preventDefault();
+    }
+
+    if (key === "arrowup" || key === "w") move(0,-1);
+    if (key === "arrowdown" || key === "s") move(0,1);
+    if (key === "arrowleft" || key === "a") move(-1,0);
+    if (key === "arrowright" || key === "d") move(1,0);
+});
+
+function createObject() {
+    if (!running) return;
+
+    const item = symbols[Math.floor(Math.random() * symbols.length)];
+    const element = document.createElement("div");
+
+    element.className = "object";
+    element.textContent = item.emoji;
+
+    const obj = {
+        element: element,
+        type: item.type,
+        x: game.clientWidth,
+        y: Math.random() * (game.clientHeight - 50)
+    };
+
+    element.style.left = obj.x + "px";
+    element.style.top = obj.y + "px";
+
+    game.appendChild(element);
+    objects.push(obj);
+}
+
+function updateGame() {
+    if (!running) return;
+
+    for (let i = objects.length - 1; i >= 0; i--) {
+        const obj = objects[i];
+
+        obj.x -= obj.type === "enemy" ? 5 : 4;
+        obj.element.style.left = obj.x + "px";
+
+        const hit =
+            x < obj.x + 35 &&
+            x + 40 > obj.x &&
+            y < obj.y + 35 &&
+            y + 40 > obj.y;
+
+        if (hit) {
+            if (obj.type === "enemy") {
+                endGame();
+                return;
+            }
+
+            if (obj.type === "pearl") {
+                score += 10;
+                pearls++;
+            }
+
+            if (obj.type === "treasure") {
+                score += 50;
+            }
+
+            scoreText.textContent = score;
+            pearlsText.textContent = pearls;
+
+            obj.element.remove();
+            objects.splice(i, 1);
+            continue;
+        }
+
+        if (obj.x < -50) {
+            obj.element.remove();
+            objects.splice(i, 1);
+        }
+    }
+}
+
+function endGame() {
+    running = false;
+
+    clearInterval(timer);
+    clearInterval(spawnTimer);
+
+    message.style.display = "flex";
+    message.innerHTML = `
+        <h2>🐠 Game Over!</h2>
+        <h3>⭐ Score: ${score}</h3>
+        <p>💎 Mutiara terkumpul: ${pearls}</p>
+        <button onclick="startGame()">PLAY AGAIN</button>
+    `;
+}
+</script>
+
+</body>
+</html>
